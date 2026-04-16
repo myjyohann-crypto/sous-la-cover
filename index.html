@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Undercover Pro - Ultimate Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #2e1065;
+            --bg-darker: #0f172a;
+            --bg-card: #1e293b; 
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.5);
+            --secondary: #06b6d4;
+            --accent-orange: #f97316;
+            --text-main: #ffffff;
+            --text-muted: #cbd5e1;
+            --danger: #ef4444;
+            --font-main: 'Outfit', sans-serif;
+        }
+
+        /* RESET DES MARGES POUR SUPPRIMER L'ESPACE BLANC */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+        body {
+            font-family: var(--font-main);
+            /* Arrière-plan urbain nocturne + filtre violet sombre */
+            background-color: var(--bg-darker);
+            background-image: 
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(46, 16, 101, 0.95)),
+                url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=1920&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 1;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1) translateY(0);
+            z-index: 10;
+        }
+
+        h1.logo {
+            font-size: 2.8rem;
+            font-weight: 900;
+            text-align: center;
+            margin: 20px 0 30px;
+            color: white;
+            text-shadow: 0 4px 20px rgba(255,255,255,0.2);
+            letter-spacing: 2px;
+        }
+
+        /* TABS */
+        .tabs { display: flex; background: rgba(0,0,0,0.4); border-radius: 20px; padding: 6px; margin-bottom: 20px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .tab { flex: 1; text-align: center; padding: 12px; border-radius: 15px; font-weight: 700; color: var(--text-muted); cursor: pointer; transition: 0.3s; }
+        .tab.active { background: var(--accent-orange); color: white; box-shadow: 0 4px 15px rgba(249, 115, 22, 0.4); }
+        .tab-content { display: none; flex-direction: column; flex: 1; overflow-y: auto; }
+        .tab-content.active { display: flex; animation: fadeUp 0.3s ease; }
+
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
+
+        /* GLASS CARD & INPUTS */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(16px);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        input {
+            background: rgba(0,0,0,0.6); border: 2px solid rgba(255,255,255,0.1);
+            padding: 16px; border-radius: 16px; color: white; flex: 1;
+            font-size: 16px; font-family: var(--font-main); outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--accent-orange); box-shadow: 0 0 10px rgba(249, 115, 22, 0.3); }
+        input[type="number"] { text-align: center; font-size: 24px; font-weight: 900; width: 100%; color: var(--accent-orange); }
+
+        /* BUTTONS */
+        .btn {
+            background: var(--accent-orange);
+            color: white; border: none; padding: 18px; border-radius: 20px;
+            font-weight: 900; font-size: 1.2rem; cursor: pointer; transition: 0.3s;
+            box-shadow: 0 8px 20px rgba(249, 115, 22, 0.4); width: 100%;
+            text-transform: uppercase; letter-spacing: 1px; font-family: var(--font-main);
+        }
+        .btn:active { transform: scale(0.95); }
+        .btn-add { background: var(--primary); box-shadow: 0 4px 15px var(--primary-glow); width: auto; padding: 0 25px; border: none; }
+        .btn-outline { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); box-shadow: none; color: white; margin-top: auto; backdrop-filter: blur(5px); }
+
+        /* LISTE JOUEURS */
+        .player-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--bg-card); 
+            padding: 12px 15px; border-radius: 16px;
+            margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .player-info { display: flex; align-items: center; gap: 15px; }
+        .avatar-img { width: 50px; height: 50px; border-radius: 14px; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.1); }
+        .delete-btn { color: var(--danger); font-size: 22px; cursor: pointer; padding: 5px; font-weight: bold; }
+
+        /* ECRAN PASSAGE & REVEAL */
+        #pass-screen { justify-content: center; text-align: center; }
+        .big-avatar { width: 140px; height: 140px; margin: 0 auto 20px; border-radius: 35px; background: rgba(255,255,255,0.05); box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid var(--accent-orange); }
+        
+        #reveal-screen { justify-content: center; align-items: center; perspective: 1000px; }
+        
+        /* 3D FLIP CARD */
+        .playing-card-container {
+            width: 100%; height: 65vh; position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .playing-card-container.revealed { transform: rotateX(180deg); }
+
+        .card-face {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 40px; backface-visibility: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 0 0 2px rgba(255,255,255,0.1);
+        }
+
+        .card-front { 
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+            background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 20px, transparent 20px, transparent 40px);
+            border: 2px solid var(--accent-orange);
+            gap: 50px; /* Sépare l'avatar et le texte pour éviter la superposition */
+        }
+
+        .card-back { 
+            background: linear-gradient(145deg, #1f1f23, #121214);
+            transform: rotateX(180deg); 
+            padding: 30px;
+        }
+
+        /* TEXTE SWIPE INTEGRE */
+        .swipe-hint {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 15px;
+        }
+        .swipe-icon {
+            font-size: 55px; 
+            animation: bounce 1.5s infinite; 
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+        }
+        .swipe-text {
+            font-size: 1.2rem; font-weight: 800; color: white; text-transform: uppercase; 
+            letter-spacing: 1px; text-align: center; line-height: 1.4;
+            opacity: 0.8;
+        }
+        
+        .role-title { font-size: 1.5rem; font-weight: 700; letter-spacing: 2px; margin: 10px 0; color: var(--text-muted); text-transform: uppercase; }
+        .word-badge { 
+            background: rgba(255,255,255,0.05); border: 2px solid var(--primary); 
+            color: white; padding: 20px 30px; border-radius: 25px; 
+            font-size: 2.2rem; font-weight: 900; margin: 20px 0;
+            box-shadow: 0 0 30px var(--primary-glow); text-align: center; line-height: 1.2;
+            width: 100%;
+        }
+
+        /* BANNIERE ORANGE (VOTE SCREEN) */
+        .orange-banner {
+            background: linear-gradient(90deg, #f97316, #ea580c);
+            border-radius: 20px; padding: 15px 20px; text-align: center;
+            box-shadow: 0 10px 20px rgba(234, 88, 12, 0.4);
+            margin-bottom: 20px; position: relative; overflow: hidden;
+        }
+        .orange-banner h3 { margin: 0 0 10px 0; font-size: 1.2rem; text-transform: uppercase; font-weight: 900; letter-spacing: 1px; color: white; }
+        .banner-stats { display: flex; justify-content: center; gap: 20px; }
+        .stat-badge { background: rgba(0,0,0,0.3); padding: 8px 15px; border-radius: 10px; font-weight: 900; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+
+        /* VOTE GRID */
+        .vote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; overflow-y: auto; padding-bottom: 20px; }
+        .player-card { 
+            background: var(--bg-card); border: 2px solid transparent; 
+            border-radius: 24px; padding: 20px 10px; text-align: center; 
+            transition: 0.3s; cursor: pointer; position: relative;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+        .player-card.eliminated { background: rgba(0,0,0,0.6); opacity: 0.5; pointer-events: none; filter: grayscale(1); }
+        .player-card:active { transform: scale(0.92); border-color: var(--accent-orange); }
+
+        /* CUSTOM MODALS */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px); z-index: 100; display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: 0.3s; padding: 20px;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: #1e293b; border: 2px solid rgba(255,255,255,0.1); border-radius: 30px;
+            padding: 35px 25px; width: 100%; max-width: 380px; text-align: center;
+            transform: scale(0.9); transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-actions { display: flex; gap: 10px; margin-top: 25px; }
+        .btn-modal { flex: 1; padding: 16px; border-radius: 18px; font-weight: 900; font-family: var(--font-main); border: none; cursor: pointer; text-transform: uppercase; }
+        .btn-cancel { background: rgba(255,255,255,0.1); color: white; }
+        .btn-confirm { background: var(--accent-orange); color: white; box-shadow: 0 5px 15px rgba(249, 115, 22, 0.4); }
+
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen" class="screen active">
+        <h1 class="logo">UNDERCOVER</h1>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('players')">Joueurs</div>
+            <div class="tab" onclick="switchTab('settings')">Réglages</div>
+        </div>
+
+        <div id="tab-players" class="tab-content active">
+            <div class="input-group">
+                <input type="text" id="p-name" placeholder="Ajouter un joueur..." onkeypress="if(event.key==='Enter') addP()">
+                <button class="btn btn-add" onclick="addP()">+</button>
+            </div>
+            <div id="p-list" style="flex: 1; overflow-y: auto; padding-right: 5px;"></div>
+        </div>
+
+        <div id="tab-settings" class="tab-content">
+            <div class="glass-card">
+                <p style="color: white; font-weight: 900; text-transform: uppercase; font-size: 0.9rem; margin-bottom: 10px;">🕵️‍♂️ Undercovers</p>
+                <input type="number" id="n-und" value="1" min="1">
+            </div>
+            <div class="glass-card">
+                <p style="color: white; font-weight: 900; text-transform: uppercase; font-size: 0.9rem; margin-bottom: 10px;">👻 Mr. White</p>
+                <input type="number" id="n-wh" value="0" min="0">
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button class="btn" onclick="start()">Lancer la partie</button>
+        </div>
+    </div>
+
+    <div id="pass-screen" class="screen">
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+            <img id="p-avatar-pass" class="big-avatar" src="" alt="Avatar">
+            <p style="text-transform: uppercase; letter-spacing: 3px; color: var(--accent-orange); font-weight: 900; font-size: 1.1rem;">Passe le téléphone à</p>
+            <h2 id="current-player-name" style="font-size: 3.5rem; margin: 10px 0; text-shadow: 0 0 20px rgba(255,255,255,0.2);">Nom</h2>
+        </div>
+        <button class="btn" onclick="goReveal()" style="margin-bottom: 10px;">Je suis prêt</button>
+    </div>
+
+    <div id="reveal-screen" class="screen">
+        <div class="playing-card-container" id="swipe-card">
+            
+            <div class="card-face card-front">
+                <img id="p-avatar-swipe" src="" style="width: 140px; height: 140px; border-radius: 35px; border: 4px solid rgba(255,255,255,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.6);">
+                
+                <div class="swipe-hint">
+                    <div class="swipe-icon">👆</div>
+                    <p class="swipe-text">Glisse vers le haut<br>pour retourner</p>
+                </div>
+            </div>
+
+            <div class="card-face card-back">
+                <div id="p-role-reveal" class="role-title">TON MOT SECRET</div>
+                <div class="word-badge" id="secret-word">MOT</div>
+                <button class="btn" onclick="next()" style="margin-top: auto; width: 100%; box-shadow: none;">Mémorisé</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="vote-screen" class="screen">
+        <h2 style="margin: 0 0 15px 0; font-size: 1.8rem; text-align: center; text-transform: uppercase; letter-spacing: 1px;">Phase de description</h2>
+        
+        <div class="orange-banner">
+            <h3>Intrus restants</h3>
+            <div class="banner-stats">
+                <div class="stat-badge">🕵️‍♂️ <span id="und-count">0</span></div>
+                <div class="stat-badge">👻 <span id="mw-count">0</span></div>
+            </div>
+        </div>
+
+        <p id="starter-info" style="color: white; font-weight: 700; text-align: center; margin: 0 0 15px 0; font-size: 1.1rem;"></p>
+        
+        <div class="vote-grid" id="grid"></div>
+        
+        <button class="btn btn-outline" onclick="resetGame()">Recommencer la partie</button>
+    </div>
+
+    <div id="custom-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 id="modal-title" style="margin-bottom: 15px; font-size: 1.8rem;">Attention</h2>
+            <p id="modal-desc" style="color: var(--text-muted); font-size: 1.1rem; line-height: 1.5;"></p>
+            <div class="modal-actions">
+                <button class="btn-modal btn-cancel" onclick="closeModal(false)">Annuler</button>
+                <button class="btn-modal btn-confirm" onclick="closeModal(true)">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mr-white-modal" class="modal-overlay">
+        <div class="modal-content" style="border-color: var(--secondary); box-shadow: 0 10px 40px rgba(6, 182, 212, 0.4);">
+            <h2 style="margin-bottom: 15px; font-size: 1.8rem; color: var(--secondary);">Tu es Mr. White !</h2>
+            <p style="color: var(--text-muted); font-size: 1rem; margin-bottom: 20px;">Tu as été démasqué... mais tu peux voler la victoire en devinant le mot des civils !</p>
+            <input type="text" id="mw-input" placeholder="Quel est le mot secret ?" style="width: 100%; margin-bottom: 20px; text-align: center; font-weight: bold; font-size: 1.2rem;">
+            <div class="modal-actions" style="flex-direction: column;">
+                <button class="btn-modal btn-confirm" style="background: var(--secondary);" onclick="closeMWModal(true)">Tenter de deviner</button>
+                <button class="btn-modal btn-cancel" onclick="closeMWModal(false)">Partir sans rien dire</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rawPairs = [
+            "Chien|Chat","Avion|Hélicoptère","Forêt|Jungle","Pizza|Burger","Mer|Océan","Lune|Soleil","Miroir|Vitre","Coussin|Oreiller",
+            "Savon|Shampoing","Chocolat|Nutella","Montagne|Colline","Vélo|Moto","Livre|Magazine","Crayon|Stylo","Guitare|Piano","Paris|Londres",
+            "iPhone|Samsung","Youtube|Netflix","Coca|Pepsi","Tennis|Ping-pong","Bière|Vin","Café|Thé","Or|Argent","Neige|Glace","Feu|Fumée",
+            "Pomme|Poire","Voiture|Camion","Terre|Mars","Rivière|Fleuve","Film|Série","TikTok|Instagram","Mac|PC","Marvel|DC","Kebab|Tacos",
+            "McDonalds|Burger King","Nike|Adidas","Harry Potter|Seigneur des Anneaux","Batman|Spider-Man","Pikachu|Dracaufeu","Mario|Luigi",
+            "Playstation|Xbox","Fourchette|Cuillère","Pantalon|Short","Chemise|T-shirt","Veste|Manteau","Lunettes|Lentilles","Douche|Baignoire",
+            "Lit|Canapé","Table|Chaise","Porte|Fenêtre","Clavier|Souris","Écran|Télévision","Casque|Écouteurs","Montre|Horloge","Bague|Bracelet",
+            "Désert|Savane","Grotte|Caverne","Château|Palais","Maison|Appartement","Hôpital|Clinique","École|Université","Boulangerie|Pâtisserie",
+            "Lion|Tigre","Éléphant|Rhinocéros","Girafe|Zèbre","Singe|Gorille","Ours|Loup","Renard|Chien sauvage","Aigle|Faucon","Chouette|Hibou",
+            "Canard|Oie","Poule|Coq","Vache|Taureau","Mouton|Chèvre","Cochon|Sanglier","Cheval|Âne","Souris|Rat","Lapin|Lièvre","Kangourou|Koala",
+            "Serpent|Lézard","Crocodile|Alligator","Tortue|Crapaud","Requin|Dauphin","Baleine|Orque","Crabe|Homard","Araignée|Scorpion",
+            "Quoicoubeh|Apanyan","React|VueJS","HTML|CSS","Java|Python","Windows|Linux","Apple|Microsoft","ChatGPT|Midjourney","Bitcoin|Ethereum",
+            "Baguette|Croissant","Camembert|Roquefort","Raclette|Fondue","Tartiflette|Gratin","Cassoulet|Choucroute","Crêpe|Gaufre",
+            "Fraise|Framboise","Cerise|Prune","Pêche|Abricot","Orange|Citron","Banane|Kiwi","Tomate|Concombre","Carotte|Radis","Oignon|Ail",
+            "Pompier|Policier","Docteur|Infirmier","Professeur|Élève","Chanteur|Acteur","Danseur|Musicien","Ninja|Samouraï","Pirate|Corsaire",
+            "Sorcier|Magicien","Vampire|Loup-garou","Zombie|Fantôme","Alien|Extraterrestre","Robot|Cyborg","Ange|Dieu","Fée|Lutin"
+        ];
+        const pairs = rawPairs.map(p => p.split('|'));
+
+        let players = [];
+        let roles = [];
+        let currentIdx = 0;
+        let globalCivilWord = ""; 
+
+        const getAvatar = (name) => `https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(name)}&backgroundColor=8b5cf6,06b6d4,f97316,eab308`;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab, .tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`).classList.add('active');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        }
+
+        function addP() {
+            const input = document.getElementById('p-name');
+            const n = input.value.trim();
+            if(n && players.length < 15 && !players.some(p => p.name.toLowerCase() === n.toLowerCase())) {
+                players.push({ name: n, avatar: getAvatar(n) });
+                input.value = '';
+                renderList();
+            } else if (players.some(p => p.name.toLowerCase() === n.toLowerCase())) {
+                showModal("Erreur", "Ce pseudo est déjà utilisé !", false);
+            }
+        }
+
+        function removeP(index) {
+            players.splice(index, 1);
+            renderList();
+        }
+
+        function renderList() {
+            document.getElementById('p-list').innerHTML = players.map((p, i) => `
+                <div class="player-row" style="animation-delay: ${i * 0.05}s">
+                    <div class="player-info">
+                        <img src="${p.avatar}" class="avatar-img">
+                        <span style="font-weight:900; font-size: 1.1rem;">${p.name}</span>
+                    </div>
+                    <div class="delete-btn" onclick="removeP(${i})">✕</div>
+                </div>
+            `).join('');
+        }
+
+        function start() {
+            if(players.length < 3) return showModal("Erreur", "Il faut au moins 3 agents pour jouer.", false);
+            
+            const nU = parseInt(document.getElementById('n-und').value);
+            const nW = parseInt(document.getElementById('n-wh').value);
+            
+            const maxImpostors = Math.floor((players.length - 1) / 2);
+            if(nU + nW > maxImpostors) {
+                return showModal("Erreur stratégique", `Pour ${players.length} joueurs, vous ne pouvez mettre que ${maxImpostors} intrus maximum (Les civils doivent être strictement majoritaires).`, false);
+            }
+
+            const p = pairs[Math.floor(Math.random() * pairs.length)];
+            const rev = Math.random() > 0.5;
+            const cW = rev ? p[0] : p[1];
+            const uW = rev ? p[1] : p[0];
+            globalCivilWord = cW; 
+
+            let r = [];
+            for(let i=0; i<nU; i++) r.push({t: 'Undercover', w: uW, displayRole: 'TON MOT SECRET'});
+            for(let i=0; i<nW; i++) r.push({t: 'Mr. White', w: '???', displayRole: 'TU ES MR. WHITE'});
+            while(r.length < players.length) r.push({t: 'Civil', w: cW, displayRole: 'TON MOT SECRET'});
+            
+            r = r.sort(() => Math.random() - 0.5);
+            roles = players.map((p, i) => ({...p, ...r[i], elim: false}));
+            
+            currentIdx = 0;
+            showPass();
+        }
+
+        function resetGame() {
+            roles = [];
+            currentIdx = 0;
+            globalCivilWord = "";
+            document.querySelectorAll('.player-card').forEach(c => c.classList.remove('eliminated'));
+            showS('setup-screen');
+            renderList();
+        }
+
+        function showPass() {
+            resetCard(); 
+            const p = roles[currentIdx];
+            document.getElementById('current-player-name').innerText = p.name;
+            document.getElementById('p-avatar-pass').src = p.avatar;
+            document.getElementById('p-avatar-swipe').src = p.avatar; 
+            showS('pass-screen');
+        }
+
+        function goReveal() {
+            if (navigator.vibrate) navigator.vibrate(50); 
+            const p = roles[currentIdx];
+            
+            document.getElementById('secret-word').innerText = p.w;
+            document.getElementById('p-role-reveal').innerText = p.displayRole;
+            
+            if (p.t === 'Mr. White') {
+                document.getElementById('p-role-reveal').style.color = "var(--secondary)";
+                document.getElementById('secret-word').style.color = "var(--secondary)";
+                document.getElementById('secret-word').style.borderColor = "var(--secondary)";
+                document.getElementById('secret-word').style.boxShadow = "0 0 30px rgba(6,182,212,0.5)";
+            } else {
+                document.getElementById('p-role-reveal').style.color = "var(--text-muted)";
+                document.getElementById('secret-word').style.color = "white";
+                document.getElementById('secret-word').style.borderColor = "var(--primary)";
+                document.getElementById('secret-word').style.boxShadow = "0 0 30px var(--primary-glow)";
+            }
+            showS('reveal-screen');
+        }
+
+        function next() {
+            currentIdx++;
+            if(currentIdx < roles.length) showPass();
+            else showVote();
+        }
+
+        function showVote() {
+            const alive = roles.filter(r => !r.elim);
+            
+            document.getElementById('und-count').innerText = alive.filter(r => r.t === 'Undercover').length;
+            document.getElementById('mw-count').innerText = alive.filter(r => r.t === 'Mr. White').length;
+
+            if(alive.length === roles.length) {
+                const starter = alive[Math.floor(Math.random() * alive.length)].name;
+                document.getElementById('starter-info').innerHTML = `🎤 Suivez l'ordre. <b>${starter.toUpperCase()}</b> commence !`;
+            } else {
+                document.getElementById('starter-info').innerHTML = `👇 Choisissez qui éliminer`;
+            }
+
+            const g = document.getElementById('grid');
+            g.innerHTML = roles.map((p, i) => {
+                let roleHtml = '';
+                if (p.elim) {
+                    let color = p.t === 'Civil' ? 'var(--text-muted)' : (p.t === 'Undercover' ? 'var(--primary)' : 'var(--secondary)');
+                    roleHtml = `<div style="font-size:12px; color:${color}; margin-top:5px; font-weight:900; letter-spacing:1px; text-transform:uppercase;">${p.t}</div>`;
+                }
+                
+                return `
+                <div class="player-card ${p.elim ? 'eliminated' : ''}" onclick="attemptElim(${i})">
+                    <img src="${p.avatar}" class="avatar-img" style="width: 70px; height: 70px; margin: 0 auto 10px; border-radius: 20px;">
+                    <div style="font-weight:900; font-size: 1.1rem; color: white;">${p.name}</div>
+                    ${roleHtml}
+                </div>
+            `}).join('');
+            
+            showS('vote-screen');
+        }
+
+        let modalResolver = null;
+        function showModal(title, desc, showCancel = true) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            document.querySelector('.btn-cancel').style.display = showCancel ? 'block' : 'none';
+            document.querySelector('.btn-confirm').innerText = showCancel ? 'Confirmer' : 'OK';
+            document.getElementById('custom-modal').classList.add('active');
+            return new Promise(resolve => { modalResolver = resolve; });
+        }
+
+        function closeModal(result) {
+            document.getElementById('custom-modal').classList.remove('active');
+            if(modalResolver) { modalResolver(result); modalResolver = null; }
+        }
+
+        let mwResolver = null;
+        function showMrWhiteModal() {
+            document.getElementById('mr-white-modal').classList.add('active');
+            document.getElementById('mw-input').value = '';
+            return new Promise(resolve => { mwResolver = resolve; });
+        }
+        function closeMWModal(attempt) {
+            document.getElementById('mr-white-modal').classList.remove('active');
+            if (attempt) { mwResolver(document.getElementById('mw-input').value); } 
+            else { mwResolver(null); }
+            mwResolver = null;
+        }
+
+        async function attemptElim(i) {
+            if(roles[i].elim) return;
+            const confirm = await showModal("Élimination", `Voulez-vous vraiment éliminer ${roles[i].name} ?`);
+            
+            if(confirm) {
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]); 
+                
+                if (roles[i].t === 'Mr. White') {
+                    const guess = await showMrWhiteModal();
+                    if (guess !== null && guess.toLowerCase().trim() === globalCivilWord.toLowerCase().trim()) {
+                        await showModal("🤯 COUP DE THÉÂTRE !", `${roles[i].name} (Mr. White) a deviné le mot exact ("${globalCivilWord}") et GAGNE LA PARTIE !`, false);
+                        resetGame();
+                        return; 
+                    } else if (guess !== null) {
+                        await showModal("Échec", `Le mot n'était pas "${guess}". Mr. White est éliminé !`, false);
+                    } else {
+                        await showModal("Abandon", `Mr. White n'a rien tenté et disparaît dans l'ombre...`, false);
+                    }
+                } else {
+                    const roleAlert = roles[i].t === 'Civil' ? "Dommage... C'était un CIVIL." : `Bien joué ! C'était un ${roles[i].t.toUpperCase()}.`;
+                    await showModal("Révélation", roleAlert, false);
+                }
+                
+                roles[i].elim = true;
+                showVote();
+                checkWinCondition();
+            }
+        }
+
+        function checkWinCondition() {
+            const alive = roles.filter(r => !r.elim);
+            const badGuysAlive = alive.filter(r => r.t !== 'Civil').length;
+            const civilsAlive = alive.filter(r => r.t === 'Civil').length;
+            
+            setTimeout(() => {
+                // Victoire des civils s'il ne reste plus aucun imposteur
+                if (badGuysAlive === 0) {
+                    showModal("🎉 VICTOIRE 🎉", "Les Civils ont démasqué tous les imposteurs !", false)
+                        .then(() => resetGame());
+                } 
+                // Victoire des imposteurs s'ils sont égaux ou plus nombreux que les civils
+                else if (civilsAlive <= badGuysAlive) {
+                    showModal("💀 DÉFAITE 💀", "Les intrus ont pris l'avantage numérique et massacrent les derniers civils !", false)
+                        .then(() => resetGame());
+                }
+            }, 300);
+        }
+
+        function showS(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        // SWIPE 3D
+        const card = document.getElementById('swipe-card');
+        let startY = 0, isDragging = false;
+
+        function resetCard() {
+            card.classList.remove('revealed');
+            card.style.transform = 'rotateX(0deg)'; 
+        }
+
+        const startDrag = (y) => { 
+            startY = y; 
+            isDragging = true; 
+        };
+        
+        const moveDrag = (y) => {
+            if (!isDragging || card.classList.contains('revealed')) return;
+            const deltaY = startY - y; 
+            if (deltaY > 0) { 
+                const deg = Math.min(180, deltaY * 0.5); 
+                card.style.transform = `rotateX(${deg}deg)`;
+            }
+        };
+        
+        const stopDrag = (y) => {
+            if (!isDragging || card.classList.contains('revealed')) return;
+            isDragging = false;
+            
+            if (startY - y > 80) { 
+                if (navigator.vibrate) navigator.vibrate(30); 
+                card.style.transform = ''; 
+                card.classList.add('revealed');
+            } else { 
+                card.style.transform = 'rotateX(0deg)';
+            }
+        };
+
+        card.addEventListener('touchstart', e => startDrag(e.touches[0].clientY));
+        card.addEventListener('touchmove', e => moveDrag(e.touches[0].clientY));
+        card.addEventListener('touchend', e => stopDrag(e.changedTouches[0].clientY));
+        
+        card.addEventListener('mousedown', e => startDrag(e.clientY));
+        window.addEventListener('mousemove', e => moveDrag(e.clientY));
+        window.addEventListener('mouseup', e => stopDrag(e.clientY));
+    </script>
+</body>
+</html>
